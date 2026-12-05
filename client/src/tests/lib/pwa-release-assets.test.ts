@@ -97,17 +97,14 @@ describe("PWA 2.6.2 release assets", () => {
     }
   });
 
-  it("waits for user confirmation before activating an update", async () => {
+  // A waiting worker kept R2 books uncached for anyone who dismissed the update prompt.
+  it("activates an update without waiting for open pages to close", async () => {
     const worker = await readFile(publicFile("sw.js"), "utf8");
     const install = worker.slice(
       worker.indexOf('self.addEventListener("install"'),
       worker.indexOf('self.addEventListener("activate"'),
     );
-    const messages = worker.slice(
-      worker.indexOf('self.addEventListener("message"'),
-    );
 
-    expect(install).not.toContain("self.skipWaiting()");
-    expect(messages).toContain("self.skipWaiting()");
+    expect(install).toContain("self.skipWaiting()");
   });
 });

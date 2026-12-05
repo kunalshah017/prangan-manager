@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { useApplyThemePreference } from './hooks/useTheme'
 import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { Toaster, toast } from 'react-hot-toast'
+import { Toaster } from 'react-hot-toast'
 import DoodleBackground from '@/components/DoodleBackground'
 import LoadingButterfly from '@/components/LoadingButterfly'
 import ProtectedRoute from '@/components/ProtectedRoute'
@@ -97,41 +97,24 @@ const LegacyRemunerationRedirect = () => {
 
 function App() {
   useApplyThemePreference();
-  const [pwaRecovery, setPwaRecovery] = useState<{ kind: 'update' | 'recovery'; registration?: ServiceWorkerRegistration } | null>(null);
+  const [pwaRecovery, setPwaRecovery] = useState<{ kind: 'update' | 'recovery' } | null>(null);
 
   useEffect(() => {
     initializeAuth();
   }, []);
 
   useEffect(() => {
-    let active = true;
     const handlePwaRecovery = (event: Event) => {
-      setPwaRecovery((event as CustomEvent<{ kind: 'update' | 'recovery'; registration?: ServiceWorkerRegistration }>).detail);
+      setPwaRecovery((event as CustomEvent<{ kind: 'update' | 'recovery' }>).detail);
     };
     window.addEventListener('prangan:pwa-update', handlePwaRecovery);
-    if ('serviceWorker' in navigator) {
-      void navigator.serviceWorker.getRegistration().then((registration) => {
-        if (active && registration?.waiting) {
-          setPwaRecovery({ kind: 'update', registration });
-        }
-      });
-    }
-    return () => {
-      active = false;
-      window.removeEventListener('prangan:pwa-update', handlePwaRecovery);
-    };
+    return () => window.removeEventListener('prangan:pwa-update', handlePwaRecovery);
   }, []);
 
+  // The new service worker is already in charge; reloading loads the new app code.
   const applyPwaRecovery = async () => {
     if (!pwaRecovery) return;
-    if (pwaRecovery.kind === 'update') {
-      window.dispatchEvent(new CustomEvent('prangan:pwa-apply-update', { detail: { registration: pwaRecovery.registration } }));
-      toast.success('Applying the update...');
-      setPwaRecovery(null);
-      return;
-    }
-
-    if ('caches' in window) {
+    if (pwaRecovery.kind === 'recovery' && 'caches' in window) {
       await Promise.all((await caches.keys()).map((cacheName) => caches.delete(cacheName)));
     }
     window.location.replace(window.location.href);

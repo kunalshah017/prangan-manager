@@ -5,7 +5,7 @@ import toast from "react-hot-toast";
 export function useAppMaintenance() {
   const [isChecking, setIsChecking] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
-  const [waitingUpdate, setWaitingUpdate] = useState<ServiceWorkerRegistration | null>(null);
+  const [updateReady, setUpdateReady] = useState(false);
 
   const checkForUpdates = async () => {
     if (!("serviceWorker" in navigator)) {
@@ -16,7 +16,8 @@ export function useAppMaintenance() {
     try {
       const registration = await navigator.serviceWorker.ready;
       await registration.update();
-      if (registration.waiting) setWaitingUpdate(registration);
+      // A new worker takes over by itself, so it's found while it installs.
+      if (registration.installing || registration.waiting) setUpdateReady(true);
       else toast.success("You're on the latest version.");
     } catch (error) {
       console.error("Error checking for updates:", error);
@@ -24,12 +25,6 @@ export function useAppMaintenance() {
     } finally {
       setIsChecking(false);
     }
-  };
-
-  const applyUpdate = () => {
-    waitingUpdate?.waiting?.postMessage({ type: "SKIP_WAITING" });
-    setWaitingUpdate(null);
-    toast.success("Updating…");
   };
 
   const reload = () => window.location.replace(window.location.href);
@@ -61,9 +56,9 @@ export function useAppMaintenance() {
   return {
     checkForUpdates,
     isChecking,
-    updateReady: waitingUpdate !== null,
-    applyUpdate,
-    dismissUpdate: () => setWaitingUpdate(null),
+    updateReady,
+    applyUpdate: reload,
+    dismissUpdate: () => setUpdateReady(false),
     reload,
     clearAppData,
     isClearing,

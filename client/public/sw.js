@@ -66,6 +66,9 @@ const urlsToCache = [
 
 // Install event - cache essential resources
 self.addEventListener("install", (event) => {
+  // Take over without waiting for open pages to close. Their code still updates
+  // only when they reload, so nothing typed into an open page is lost.
+  self.skipWaiting();
   if (DEV_MODE) return;
   console.log("[SW] Installing service worker");
   event.waitUntil(
@@ -243,13 +246,6 @@ self.addEventListener("fetch", (event) => {
           .then((cachedResponse) => cachedResponse || offlineResponse()),
       ),
   );
-});
-
-// Handle service worker updates
-self.addEventListener("message", (event) => {
-  if (event.data && event.data.type === "SKIP_WAITING") {
-    self.skipWaiting();
-  }
 });
 
 // Push: show the message, and tell open windows to refresh the bell.

@@ -8,13 +8,10 @@ for (const gesture of ['gesturestart', 'gesturechange', 'gestureend']) {
   document.addEventListener(gesture, (event) => event.preventDefault(), { passive: false })
 }
 
-let reloadAfterServiceWorkerUpdate = false;
 let recoveryPrompted = false;
 
-const requestPwaRecovery = (kind: 'update' | 'recovery', registration?: ServiceWorkerRegistration) => {
-  window.dispatchEvent(new CustomEvent('prangan:pwa-update', {
-    detail: { kind, registration },
-  }));
+const requestPwaRecovery = (kind: 'update' | 'recovery') => {
+  window.dispatchEvent(new CustomEvent('prangan:pwa-update', { detail: { kind } }));
 };
 
 if (import.meta.env.DEV) {
@@ -35,9 +32,6 @@ if (import.meta.env.DEV) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js')
       .then((registration) => {
-        if (registration.waiting) {
-          requestPwaRecovery('update', registration);
-        }
         registration.update();
         // Installed apps resume from the background rather than reloading, so
         // also look for a new version on return to the app and every 30 minutes.
@@ -53,14 +47,10 @@ if (import.meta.env.DEV) {
           if (newWorker) {
             newWorker.addEventListener('statechange', () => {
               if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                requestPwaRecovery('update', registration);
+                requestPwaRecovery('update');
               }
             });
           }
-        });
-
-        navigator.serviceWorker.addEventListener('controllerchange', () => {
-          if (reloadAfterServiceWorkerUpdate) window.location.reload();
         });
 
         window.addEventListener('error', (event: ErrorEvent) => {
@@ -80,13 +70,6 @@ if (import.meta.env.DEV) {
       });
   });
 }
-
-window.addEventListener('prangan:pwa-apply-update', ((event: Event) => {
-  const registration = (event as CustomEvent<{ registration?: ServiceWorkerRegistration }>).detail.registration;
-  if (!registration?.waiting) return;
-  reloadAfterServiceWorkerUpdate = true;
-  registration.waiting.postMessage({ type: 'SKIP_WAITING' });
-}) as EventListener);
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

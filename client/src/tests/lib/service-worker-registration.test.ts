@@ -18,14 +18,4 @@ describe("service worker registration", () => {
     // The dev worker skips precaching and never answers fetches.
     expect(worker.match(/if \(DEV_MODE\) return;/g)).toHaveLength(2);
   });
-
-  it("surfaces an update that was already waiting when the app opened", async () => {
-    const source = await readFile(
-      new URL("../../main.tsx", import.meta.url),
-      "utf8",
-    );
-
-    expect(source).toContain("if (registration.waiting)");
-    expect(source).toContain("requestPwaRecovery('update', registration)");
-  });
 });
